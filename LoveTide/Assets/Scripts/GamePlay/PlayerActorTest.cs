@@ -98,17 +98,10 @@ public class PlayerActorTest : MonoBehaviour
 
     public async void Interactive_Speak(int fds,int slt, int lst)
     {
-        if (gameManager.numberCtrl.aTimer == 8)
-        {
-            gameManager.OnTalkEvent(68);
-        }
-        else
-        {
-            gameManager.gameUICtrl.darkCtrl.OnChangeScenes();
-            await Task.Delay(500);
-            gameManager.isTalk = true;
-            gameManager.OnTalkEvent(0);
-        }
+        gameManager.gameUICtrl.darkCtrl.OnChangeScenes();
+        await Task.Delay(500);
+        gameManager.isTalk = true;
+        gameManager.OnTalkEvent(0);
     }
     
     public void Interactive_Operate(int fds,int slt, int lst)
@@ -118,10 +111,6 @@ public class PlayerActorTest : MonoBehaviour
         if (!gameManager.timer.vacation)
         {
             talkid = Random.Range(23,28);
-        }
-        else if(gameManager.numberCtrl.aTimer == 8)
-        {
-            talkid = 67;
         }
         else
         {
