@@ -5,8 +5,6 @@ using UnityEngine;
 
 public class Fishingmanager : MonoBehaviour
 {
-    [Header("釣魚")] 
-    [SerializeField] private FishObject[] fish;
     
     [Header("狀態")] 
     [SerializeField] private IState CurrenState = new Fishing_IdleState();
@@ -27,6 +25,7 @@ public class Fishingmanager : MonoBehaviour
     [SerializeField] public StaminaComponent fishStamina;
     [SerializeField] public LevelSetingComponent levelSet;
     [SerializeField] public Animator fishActor;
+    [SerializeField] public FishCatalog fishCatalog;
     [SerializeField] public View_Fishing view_Fishing;
     
     // Start is called before the first frame update
