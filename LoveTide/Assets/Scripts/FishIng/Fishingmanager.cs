@@ -27,6 +27,7 @@ public class Fishingmanager : MonoBehaviour
     [SerializeField] public StaminaComponent fishStamina;
     [SerializeField] public LevelSetingComponent levelSet;
     [SerializeField] public Animator fishActor;
+    [SerializeField] public View_Fishing view_Fishing;
     
     // Start is called before the first frame update
     void Start()

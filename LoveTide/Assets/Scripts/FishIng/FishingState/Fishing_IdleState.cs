@@ -10,6 +10,7 @@ public class Fishing_IdleState : IState
         var manager = (Fishingmanager)action;
         manager.nowStamina = manager.maxStamina;
         manager.levelSet.levelSetAnimator.Play("LevelSet_QTE_QuitQTE");
+        manager.view_Fishing.SetPromptTextState(true);
     }
 
     public void OnStayState(object action)

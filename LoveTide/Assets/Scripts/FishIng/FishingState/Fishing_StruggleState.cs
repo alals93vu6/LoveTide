@@ -7,7 +7,8 @@ public class Fishing_StruggleState : IState
     public void OnEnterState(object action)
     {
         var manager = (Fishingmanager)action;
-        
+        manager.view_Fishing.SetPromptTextState(false);
+
     }
 
     public void OnStayState(object action)

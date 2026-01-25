@@ -2946,7 +2946,9 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "To do\n\u4FEE\u5FA9\u665A\u4E0A\u80CC\u666F\u932F\u8AA4\u554F\u984C"
+  m_Text: 'To do
+
+'
 --- !u!222 &398364884
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -11834,7 +11836,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1543245115
 RectTransform:
   m_ObjectHideFlags: 0
