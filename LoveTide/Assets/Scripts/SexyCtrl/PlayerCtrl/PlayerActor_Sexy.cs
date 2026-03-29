@@ -1,27 +1,31 @@
-﻿using System;
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
 public class PlayerActor_Sexy : MonoBehaviour
 {
-
-    [Header("狀態")] 
+    [Header("狀態")]
     [SerializeField] public bool isEnter;
     [SerializeField] public bool isHand;
     [SerializeField] public float motionSpeed;
     [SerializeField] private int actionState;
     public IState CurrenState = new IdleState();
 
-    [Header("物件")] 
+    [Header("物件")]
     [SerializeField] public PlayerAnimatorManager animatorCtrl;
     [SerializeField] public SexyUIManager UICtrl;
     [SerializeField] public PlayerAudioManager audioCtrl;
     [SerializeField] public NumericalRecords_Sexy numericalCtrl;
-    [SerializeField] public Slider[] speedCtrl; public int nowSlider;
-    
-    void Update()
+    [SerializeField] public Slider[] speedCtrl;
+    public int nowSlider;
+
+    private void Start()
+    {
+        CurrenState.OnEnterState(this);
+        animatorCtrl.SetGlobalState(GlobalSexyState.Idle);
+        animatorCtrl.SetAnimatorMotionSpeed(0f);
+    }
+
+    private void Update()
     {
         CurrenState.OnStayState(this);
         SpeedDetected(nowSlider);
@@ -29,68 +33,22 @@ public class PlayerActor_Sexy : MonoBehaviour
 
     public void StopAllActor()
     {
-        var actorDetected = 0;
-        if (!isEnter && !isHand)
+        if (speedCtrl != null && nowSlider >= 0 && nowSlider < speedCtrl.Length)
         {
-            actorDetected = 1;
-        }
-        else if (isEnter && isHand)
-        {
-            actorDetected = 2; 
-        }
-        else if (isEnter && !isHand)
-        {
-            actorDetected = 3;
+            speedCtrl[nowSlider].value = 0;
         }
 
-        speedCtrl[nowSlider].value = 0;
-        switch (actorDetected)
-        {
-            case 1: StopActorNomal(); break;
-            case 2: StopActorHandJob(); ;break;
-            case 3: StopActorSexy(); ;break;
-        }
-        animatorCtrl.headCtrl.SwitchAnimator();
-    }
-    private void StopActorNomal()
-    {
-        animatorCtrl.girlHandCtrl.ChangeState(new IdleState_GirlHand());
-        animatorCtrl.headCtrl.onKiss = false;
-        animatorCtrl.leftChestsCtrl.ChangeState(new IdleState_Chests());
-        animatorCtrl.rightChestsCtrl.ChangeState(new IdleState_Chests());
-        animatorCtrl.leftHandCtrl.ChangeState(new IdleState_Hand());
-        animatorCtrl.rightHandCtrl.ChangeState(new IdleState_Hand());
-        animatorCtrl.bodyCtrl.ChangeState(new IdleState_Body());
-    }
-    
-    private void StopActorHandJob()
-    {
-        animatorCtrl.girlHandCtrl.ChangeState(new IdleState_GirlHand());
-        animatorCtrl.headCtrl.onKiss = false;
-        animatorCtrl.leftChestsCtrl.ChangeState(new IdleState_Chests());
-        animatorCtrl.rightChestsCtrl.ChangeState(new IdleState_Chests());
-        animatorCtrl.leftHandCtrl.ChangeState(new IdleState_Hand());
-        animatorCtrl.bodyCtrl.ChangeState(new IdleState_Body());
-    }
-    
-    private void StopActorSexy()
-    {
-        animatorCtrl.girlHandCtrl.ChangeState(new IdleState_GirlHand());
-        animatorCtrl.headCtrl.onKiss = false;
-        animatorCtrl.leftChestsCtrl.ChangeState(new IdleState_Chests());
-        animatorCtrl.rightChestsCtrl.ChangeState(new IdleState_Chests());
-        animatorCtrl.leftHandCtrl.ChangeState(new IdleState_Hand());
-        animatorCtrl.rightHandCtrl.ChangeState(new IdleState_Hand());
-        animatorCtrl.bodyCtrl.ChangeState(new IdleState_Body());
+        motionSpeed = 0f;
+        animatorCtrl.StopAllInteractions();
+        animatorCtrl.SetAnimatorMotionSpeed(0f);
     }
 
     private void SpeedDetected(int targetSlider)
     {
-        if (Input.GetMouseButtonUp(0))
+        if (Input.GetMouseButtonUp(0) && speedCtrl != null && targetSlider >= 0 && targetSlider < speedCtrl.Length)
         {
             motionSpeed = speedCtrl[targetSlider].value;
             animatorCtrl.SetAnimatorMotionSpeed(motionSpeed);
-            //Debug.Log("SpeedDetected");
         }
     }
 
@@ -109,5 +67,3 @@ public class PlayerActor_Sexy : MonoBehaviour
         CurrenState = nextState;
     }
 }
-
-

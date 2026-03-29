@@ -94,12 +94,15 @@ public class NumericalRecords_Sexy : MonoBehaviour
             case 1:
                 playerDelight = 0f;
                 girlDelight = 60f;
+                orgasmNumber += 1;
                 break;
             case 2: 
                 playerDelight = 0f;
+                orgasmNumber += 1;
                 break;
             case 3: 
                 girlDelight = 75f;
+                orgasmNumber += 1;
                 break;
         }
         Debug.Log("Cum!!");

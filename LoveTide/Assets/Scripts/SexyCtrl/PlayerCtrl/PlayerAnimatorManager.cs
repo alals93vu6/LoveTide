@@ -1,9 +1,8 @@
-﻿using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class PlayerAnimatorManager : MonoBehaviour
 {
+    [Header("Legacy Debug Controllers")]
     [SerializeField] public SexyCtrl_Head headCtrl;
     [SerializeField] public SexyCtrl_Body bodyCtrl;
     [SerializeField] public SexyCtrl_Chests leftChestsCtrl;
@@ -11,300 +10,310 @@ public class PlayerAnimatorManager : MonoBehaviour
     [SerializeField] public SexyCtrl_Hand leftHandCtrl;
     [SerializeField] public SexyCtrl_Hand rightHandCtrl;
     [SerializeField] public Sexyctrl_GirlHand girlHandCtrl;
-    [SerializeField] public int stimulationTotal;
-    // Start is called before the first frame update
-    void Start()
-    {
-        
-    }
 
-    // Update is called once per frame
-    void Update()
+    [Header("Spine Integration")]
+    [SerializeField] private SexySpineController spineBodyCtrl;
+
+    [SerializeField] public int stimulationTotal;
+    [SerializeField] private GlobalSexyState globalState = GlobalSexyState.Idle;
+    [SerializeField] private BaseMotionType baseMotion = BaseMotionType.Idle;
+    [SerializeField] private BreastActionType leftAction = BreastActionType.None;
+    [SerializeField] private BreastActionType rightAction = BreastActionType.None;
+    [SerializeField] private MouthTargetType mouthTarget = MouthTargetType.None;
+    [SerializeField] private float baseIntensity = 1f;
+
+    private void Start()
     {
-        StimulationDetected();
+        ApplyRuntimeState(true);
     }
 
     public void StimulationDetected()
     {
-        int sA ,sB ,sC ,sD;
-        if (headCtrl.onKiss) { sA = 1; }else { sA = 0; } 
-        if (leftChestsCtrl.stimulation) { sB = 1; }else { sB = 0; } 
-        if (rightChestsCtrl.stimulation) { sC = 1; }else { sC = 0; } 
-        if (bodyCtrl.nowSpeed != 0) { sD = 1; }else { sD = 0; }
-
-        stimulationTotal = sA + sB + sC + sD;
+        stimulationTotal = 0;
+        if (mouthTarget == MouthTargetType.Kiss)
+        {
+            stimulationTotal += 1;
+        }
+        if (leftAction != BreastActionType.None)
+        {
+            stimulationTotal += 1;
+        }
+        if (rightAction != BreastActionType.None)
+        {
+            stimulationTotal += 1;
+        }
+        if (baseMotion != BaseMotionType.Idle)
+        {
+            stimulationTotal += 1;
+        }
     }
 
     public void OnKiss_ANCtrl()
     {
-        if (headCtrl.onKiss)
+        if (mouthTarget == MouthTargetType.Kiss)
         {
-            headCtrl.onKiss = false;
+            mouthTarget = MouthTargetType.None;
         }
         else
         {
-           headCtrl.onKiss = true;
+            mouthTarget = MouthTargetType.Kiss;
+            ClearMouthActions();
         }
-        
-        if (rightChestsCtrl.haveMouth)
-        {
-            rightChestsCtrl.ChangeState(new IdleState_Chests());
-        }
-        
-        if (leftChestsCtrl.haveMouth)
-        {
-            leftChestsCtrl.ChangeState(new IdleState_Chests());
-        }
-        headCtrl.SwitchAnimator();
+
+        ApplyRuntimeState();
     }
 
     public void OnLick_ANCtrl(bool isRight)
     {
         if (isRight)
         {
-            if (rightChestsCtrl.CurrenState is OnlickState_Chests)
+            leftAction = leftAction == BreastActionType.Lick ? BreastActionType.None : BreastActionType.Lick;
+            mouthTarget = leftAction == BreastActionType.Lick ? MouthTargetType.LeftBreast : MouthTargetType.None;
+            if (leftAction == BreastActionType.Lick && IsMouthAction(rightAction))
             {
-                rightChestsCtrl.ChangeState(new IdleState_Chests());
-            }
-            else
-            {
-                rightChestsCtrl.ChangeState(new OnlickState_Chests());
-                if (!FindObjectOfType<PlayerActor_Sexy>().isHand)
-                {
-                    rightHandCtrl.ChangeState(new IdleState_Hand());
-                }
-
-                if (leftChestsCtrl.haveMouth)
-                {
-                    leftChestsCtrl.ChangeState(new IdleState_Chests());
-                }
-                if (headCtrl.onKiss)
-                {
-                    headCtrl.onKiss = false;
-                }
+                rightAction = BreastActionType.None;
             }
         }
         else
         {
-            if (leftChestsCtrl.CurrenState is OnlickState_Chests)
+            rightAction = rightAction == BreastActionType.Lick ? BreastActionType.None : BreastActionType.Lick;
+            mouthTarget = rightAction == BreastActionType.Lick ? MouthTargetType.RightBreast : MouthTargetType.None;
+            if (rightAction == BreastActionType.Lick && IsMouthAction(leftAction))
             {
-                leftChestsCtrl.ChangeState(new IdleState_Chests());
-            }
-            else
-            {
-                leftChestsCtrl.ChangeState(new OnlickState_Chests());
-                leftHandCtrl.ChangeState(new IdleState_Hand());
-            
-                if (rightChestsCtrl.haveMouth)
-                {
-                    rightChestsCtrl.ChangeState(new IdleState_Chests());
-                }
-                if (headCtrl.onKiss)
-                {
-                    headCtrl.onKiss = false;
-                }
+                leftAction = BreastActionType.None;
             }
         }
-        headCtrl.SwitchAnimator();
+
+        if (mouthTarget != MouthTargetType.None)
+        {
+            SetKissLegacy(false);
+        }
+
+        ApplyRuntimeState();
     }
 
     public void OnGrasp_ANCtrl(bool isRight)
     {
         if (isRight)
         {
-            if (rightChestsCtrl.CurrenState is OnGraspState_Chests)
-            {
-                rightChestsCtrl.ChangeState(new IdleState_Chests());
-                rightHandCtrl.ChangeState(new IdleState_Hand());
-            }
-            else
-            {
-                rightChestsCtrl.ChangeState(new OnGraspState_Chests());
-                rightHandCtrl.ChangeState(new GradHandState_Hand());
-            }
+            leftAction = leftAction == BreastActionType.Grab ? BreastActionType.None : BreastActionType.Grab;
         }
         else
         {
-            if (leftChestsCtrl.CurrenState is OnGraspState_Chests)
-            {
-                leftChestsCtrl.ChangeState(new IdleState_Chests());
-                leftHandCtrl.ChangeState(new IdleState_Hand());
-            }
-            else
-            {
-                leftChestsCtrl.ChangeState(new OnGraspState_Chests());
-                leftHandCtrl.ChangeState(new GradHandState_Hand());
-            }
+            rightAction = rightAction == BreastActionType.Grab ? BreastActionType.None : BreastActionType.Grab;
         }
+
+        ApplyRuntimeState();
     }
 
     public void OnSuck_ANCtrl(bool isRight)
     {
         if (isRight)
         {
-            if (rightChestsCtrl.CurrenState is OnSuckState_Chests)
+            leftAction = leftAction == BreastActionType.Suck ? BreastActionType.None : BreastActionType.Suck;
+            mouthTarget = leftAction == BreastActionType.Suck ? MouthTargetType.LeftBreast : MouthTargetType.None;
+            if (leftAction == BreastActionType.Suck && IsMouthAction(rightAction))
             {
-                rightChestsCtrl.ChangeState(new IdleState_Chests());
-            }
-            else
-            {
-                rightChestsCtrl.ChangeState(new OnSuckState_Chests());
-                if (!FindObjectOfType<PlayerActor_Sexy>().isHand)
-                {
-                    rightHandCtrl.ChangeState(new IdleState_Hand());
-                }
-            
-                if (leftChestsCtrl.haveMouth)
-                {
-                    leftChestsCtrl.ChangeState(new IdleState_Chests());
-                }
-                if (headCtrl.onKiss)
-                {
-                    headCtrl.onKiss = false;
-                }    
+                rightAction = BreastActionType.None;
             }
         }
         else
         {
-            if (leftChestsCtrl.CurrenState is OnSuckState_Chests)
+            rightAction = rightAction == BreastActionType.Suck ? BreastActionType.None : BreastActionType.Suck;
+            mouthTarget = rightAction == BreastActionType.Suck ? MouthTargetType.RightBreast : MouthTargetType.None;
+            if (rightAction == BreastActionType.Suck && IsMouthAction(leftAction))
             {
-                leftChestsCtrl.ChangeState(new IdleState_Chests());
-            }
-            else
-            {
-                leftChestsCtrl.ChangeState(new OnSuckState_Chests());
-                leftHandCtrl.ChangeState(new IdleState_Hand());
-            
-                if (rightChestsCtrl.haveMouth)
-                {
-                    rightChestsCtrl.ChangeState(new IdleState_Chests());
-                }
-                if (headCtrl.onKiss)
-                {
-                    headCtrl.onKiss = false;
-                }   
+                leftAction = BreastActionType.None;
             }
         }
-        headCtrl.SwitchAnimator();
+
+        if (mouthTarget != MouthTargetType.None)
+        {
+            SetKissLegacy(false);
+        }
+
+        ApplyRuntimeState();
     }
 
     public void OnPinch_ANCtrl(bool isRight)
     {
         if (isRight)
         {
-            if (rightChestsCtrl.CurrenState is OnPinchState_Chests)
-            {
-                rightChestsCtrl.ChangeState(new IdleState_Chests());
-                rightHandCtrl.ChangeState(new IdleState_Hand());
-            }
-            else
-            {
-                rightChestsCtrl.ChangeState(new OnPinchState_Chests());
-                rightHandCtrl.ChangeState(new OnPinchState_Hand());
-            }
+            leftAction = leftAction == BreastActionType.Pinch ? BreastActionType.None : BreastActionType.Pinch;
         }
         else
         {
-            if (leftChestsCtrl.CurrenState is OnPinchState_Chests)
-            {
-                leftChestsCtrl.ChangeState(new IdleState_Chests());
-                leftHandCtrl.ChangeState(new IdleState_Hand());
-            }
-            else
-            {
-                leftChestsCtrl.ChangeState(new OnPinchState_Chests());
-                leftHandCtrl.ChangeState(new OnPinchState_Hand());
-            }
+            rightAction = rightAction == BreastActionType.Pinch ? BreastActionType.None : BreastActionType.Pinch;
         }
+
+        ApplyRuntimeState();
     }
 
     public void OnStopHandMotion_ANCtrl(bool isRight)
     {
         if (isRight)
         {
-            rightChestsCtrl.ChangeState(new IdleState_Chests());
-            rightHandCtrl.ChangeState(new IdleState_Hand());
+            leftAction = BreastActionType.None;
         }
         else
         {
-            leftChestsCtrl.ChangeState(new IdleState_Chests());
-            leftHandCtrl.ChangeState(new IdleState_Hand());
+            rightAction = BreastActionType.None;
         }
+
+        ApplyRuntimeState();
     }
-    
-    public void OnMassage_ANCtrl() 
+
+    public void OnMassage_ANCtrl()
     {
-        if (leftHandCtrl.CurrenState is OnMassageState_Hand)
-        {
-            leftChestsCtrl.ChangeState(new IdleState_Chests());
-            leftHandCtrl.ChangeState(new IdleState_Hand());
-        }
-        else
-        {
-            leftChestsCtrl.ChangeState(new IdleState_Chests());
-            leftHandCtrl.ChangeState(new OnMassageState_Hand());
-        }
+        leftAction = BreastActionType.None;
+        ApplyRuntimeState();
     }
-    
+
     public void OnGrasp_TwoSide_ANCtrl()
     {
-        rightChestsCtrl.ChangeState(new OnGraspState_Chests());
-        leftChestsCtrl.ChangeState(new OnGraspState_Chests());
-        leftHandCtrl.ChangeState(new OnGraspState_Hand());
-        rightHandCtrl.ChangeState(new OnGraspState_Hand());
+        leftAction = BreastActionType.Grab;
+        rightAction = BreastActionType.Grab;
+        ApplyRuntimeState();
     }
-            
+
     public void OnPinch_TwoSide_ANCtrl()
     {
-        rightChestsCtrl.ChangeState(new OnPinchState_Chests());
-        rightHandCtrl.ChangeState(new OnPinchState_Hand());
-        leftChestsCtrl.ChangeState(new OnPinchState_Chests());
-        leftHandCtrl.ChangeState(new OnPinchState_Hand());
+        leftAction = BreastActionType.Pinch;
+        rightAction = BreastActionType.Pinch;
+        ApplyRuntimeState();
     }
-            
+
     public void OnInterlockingFingers_ANCtrl()
     {
-        if (girlHandCtrl.CurrenState is OnHoldHandState_GirlHand)
-        {
-            rightChestsCtrl.ChangeState(new IdleState_Chests());
-            leftChestsCtrl.ChangeState(new IdleState_Chests());
-            rightHandCtrl.ChangeState(new IdleState_Hand());
-            leftHandCtrl.ChangeState(new IdleState_Hand());
-            girlHandCtrl.ChangeState(new IdleState_GirlHand());
-        }
-        else
-        {
-            rightChestsCtrl.ChangeState(new OnClampedState_Chests());
-            leftChestsCtrl.ChangeState(new OnClampedState_Chests());
-            rightHandCtrl.ChangeState(new IdleState_Hand());
-            leftHandCtrl.ChangeState(new IdleState_Hand());
-            girlHandCtrl.ChangeState(new OnHoldHandState_GirlHand());   
-        }
+        leftAction = BreastActionType.None;
+        rightAction = BreastActionType.None;
+        ApplyRuntimeState();
     }
-            
+
     public void OnGrabTheHands_ANCtrl()
     {
-        if (girlHandCtrl.CurrenState is OnGraspState_GirlHand)
-        {
-            rightChestsCtrl.ChangeState(new IdleState_Chests());
-            leftChestsCtrl.ChangeState(new IdleState_Chests());
-            rightHandCtrl.ChangeState(new IdleState_Hand());
-            leftHandCtrl.ChangeState(new IdleState_Hand());
-            girlHandCtrl.ChangeState(new IdleState_GirlHand());
-        }
-        else
-        {
-            rightChestsCtrl.ChangeState(new OnClampedState_Chests());
-            leftChestsCtrl.ChangeState(new OnClampedState_Chests());
-            rightHandCtrl.ChangeState(new GradHandState_Hand());
-            leftHandCtrl.ChangeState(new GradHandState_Hand());
-            girlHandCtrl.ChangeState(new OnGraspState_GirlHand());  
-        }
+        leftAction = BreastActionType.None;
+        rightAction = BreastActionType.None;
+        ApplyRuntimeState();
     }
 
     public void SetAnimatorMotionSpeed(float motionSpeed)
     {
-        headCtrl.nowSpeed = bodyCtrl.nowSpeed = leftChestsCtrl.nowSpeed = rightChestsCtrl.nowSpeed 
-            = leftChestsCtrl.nowSpeed = rightHandCtrl.nowSpeed = leftHandCtrl.nowSpeed = girlHandCtrl.nowSpeed = motionSpeed;
+        if (Mathf.Approximately(motionSpeed, 0f))
+        {
+            baseMotion = BaseMotionType.Idle;
+            baseIntensity = 1f;
+        }
+        else if (Mathf.Approximately(motionSpeed, 1f))
+        {
+            baseMotion = BaseMotionType.Move;
+            baseIntensity = 1f;
+        }
+        else if (Mathf.Approximately(motionSpeed, 2f))
+        {
+            baseMotion = BaseMotionType.Move;
+            baseIntensity = 1.5f;
+        }
+        else if (motionSpeed >= 3f)
+        {
+            baseMotion = BaseMotionType.FastMove;
+            baseIntensity = spineBodyCtrl != null
+                ? spineBodyCtrl.GetRecommendedIntensity(baseMotion, 1f)
+                : 1f;
+        }
+        else
+        {
+            baseMotion = BaseMotionType.Move;
+            baseIntensity = 1f;
+        }
+
+        ApplyRuntimeState();
+    }
+
+    public void SetGlobalState(GlobalSexyState nextState)
+    {
+        globalState = nextState;
+        switch (nextState)
+        {
+            case GlobalSexyState.Idle:
+                baseMotion = BaseMotionType.Idle;
+                mouthTarget = MouthTargetType.None;
+                break;
+            case GlobalSexyState.Climax:
+                baseMotion = BaseMotionType.Idle;
+                baseIntensity = 1f;
+                break;
+        }
+
+        ApplyRuntimeState();
+    }
+
+    public void StopAllInteractions()
+    {
+        leftAction = BreastActionType.None;
+        rightAction = BreastActionType.None;
+        mouthTarget = MouthTargetType.None;
+        SetKissLegacy(false);
+        ApplyRuntimeState();
+    }
+
+    public void ResetAll()
+    {
+        globalState = GlobalSexyState.Idle;
+        baseMotion = BaseMotionType.Idle;
+        leftAction = BreastActionType.None;
+        rightAction = BreastActionType.None;
+        mouthTarget = MouthTargetType.None;
+        baseIntensity = 1f;
+        SetKissLegacy(false);
+        StimulationDetected();
+
+        if (spineBodyCtrl != null)
+        {
+            spineBodyCtrl.ResetState();
+        }
+    }
+
+    private void ApplyRuntimeState(bool forceReset = false)
+    {
+        SetKissLegacy(mouthTarget == MouthTargetType.Kiss);
+
+        if (forceReset && spineBodyCtrl != null)
+        {
+            spineBodyCtrl.ResetState();
+        }
+
+        if (spineBodyCtrl != null)
+        {
+            spineBodyCtrl.ApplyState(globalState, baseMotion, baseIntensity, leftAction, rightAction);
+        }
+
+        StimulationDetected();
+    }
+
+    private void ClearMouthActions()
+    {
+        if (IsMouthAction(leftAction))
+        {
+            leftAction = BreastActionType.None;
+        }
+
+        if (IsMouthAction(rightAction))
+        {
+            rightAction = BreastActionType.None;
+        }
+    }
+
+    private static bool IsMouthAction(BreastActionType action)
+    {
+        return action == BreastActionType.Lick || action == BreastActionType.Suck;
+    }
+
+    private void SetKissLegacy(bool value)
+    {
+        if (headCtrl != null)
+        {
+            headCtrl.onKiss = value;
+        }
     }
 }

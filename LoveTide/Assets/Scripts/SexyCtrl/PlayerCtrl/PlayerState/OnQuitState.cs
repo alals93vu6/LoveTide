@@ -1,25 +1,27 @@
-﻿using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class OnQuitState : IState
 {
     private float quitTime;
+
     public void OnEnterState(object action)
     {
         var player = (PlayerActor_Sexy)action;
-        if (player.isHand)
+        player.animatorCtrl.SetGlobalState(GlobalSexyState.Exit);
+        player.animatorCtrl.StopAllInteractions();
+        if (player.speedCtrl != null)
         {
-            player.animatorCtrl.rightHandCtrl.ChangeState(new QuitHandJobState_Hand());
-            player.animatorCtrl.bodyCtrl.ChangeState(new OnQuitState_Body());
-            player.speedCtrl[1].value = 0;
+            if (player.isHand && player.speedCtrl.Length > 1)
+            {
+                player.speedCtrl[1].value = 0f;
+            }
+            else if (!player.isHand && player.speedCtrl.Length > 2)
+            {
+                player.speedCtrl[2].value = 0f;
+            }
         }
-        else
-        {
-            player.animatorCtrl.bodyCtrl.ChangeState(new OnQuitState_Body());
-            player.speedCtrl[2].value = 0;
-        }
-        quitTime = 0;
+
+        quitTime = 0f;
     }
 
     public void OnStayState(object action)
@@ -37,5 +39,6 @@ public class OnQuitState : IState
         var player = (PlayerActor_Sexy)action;
         player.isHand = false;
         player.isEnter = false;
+        player.animatorCtrl.SetGlobalState(GlobalSexyState.Idle);
     }
 }

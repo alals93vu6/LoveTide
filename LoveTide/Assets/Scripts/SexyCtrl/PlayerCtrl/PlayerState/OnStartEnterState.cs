@@ -1,25 +1,15 @@
-﻿using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class OnStartEnterState : IState
 {
     private float passTime;
+
     public void OnEnterState(object action)
     {
         var player = (PlayerActor_Sexy)action;
         player.isEnter = true;
-        //player.UICtrl.SetButtonLimitation(3,true);
-        if (player.isHand)
-        {
-            player.animatorCtrl.rightHandCtrl.ChangeState(new ReadyHandJobState_Hand());
-            player.animatorCtrl.bodyCtrl.ChangeState(new OnEnterState_Body());
-        }
-        else
-        {
-            player.animatorCtrl.bodyCtrl.ChangeState(new OnEnterState_Body());
-        }
-        passTime = 0;
+        player.animatorCtrl.SetGlobalState(GlobalSexyState.Enter);
+        passTime = 0f;
     }
 
     public void OnStayState(object action)
@@ -42,13 +32,6 @@ public class OnStartEnterState : IState
     public void OnExitState(object action)
     {
         var player = (PlayerActor_Sexy)action;
-        if (player.isHand)
-        {
-            player.nowSlider = 1;
-        }
-        else
-        {
-            player.nowSlider = 2;
-        }
+        player.nowSlider = player.isHand ? 1 : 2;
     }
 }
