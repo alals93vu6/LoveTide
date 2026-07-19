@@ -8,6 +8,9 @@ public enum RestaurantMovementPlane
 
 public class RestaurantCharacterActor : MonoBehaviour
 {
+    [Header("Identity")]
+    public string actorId;
+
     [Header("Movement")]
     public float moveSpeed = 5f;
     public float carryMoveSpeedMultiplier = 0.85f;
@@ -26,6 +29,7 @@ public class RestaurantCharacterActor : MonoBehaviour
     private RestaurantInteractableObject currentTaskSource;
     private float moveSpeedMultiplier = 1f;
 
+    public string ActorId { get { return actorId; } }
     public RestaurantCharacterStateId CurrentStateId { get { return currentStateId; } }
     public RestaurantCarryItemType CurrentCarryItem { get { return currentCarryItem; } }
     public RestaurantInteractionActionType CurrentActionType { get { return currentActionType; } }
@@ -36,6 +40,11 @@ public class RestaurantCharacterActor : MonoBehaviour
 
     private void Awake()
     {
+        if (string.IsNullOrEmpty(actorId))
+        {
+            actorId = name;
+        }
+
         cachedRigidbody2D = GetComponent<Rigidbody2D>();
         ChangeState(new RestaurantCharacterIdleState());
     }
