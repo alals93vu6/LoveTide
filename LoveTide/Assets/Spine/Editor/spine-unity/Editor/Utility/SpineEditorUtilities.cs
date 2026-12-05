@@ -313,19 +313,19 @@ namespace Spine.Unity.Editor {
 				boundingBoxFollowerTable.Clear();
 				boundingBoxFollowerGraphicTable.Clear();
 
-				SkeletonRenderer[] arr = Object.FindObjectsOfType<SkeletonRenderer>();
+				SkeletonRenderer[] arr = Object.FindObjectsByType<SkeletonRenderer>(UnityEngine.FindObjectsSortMode.InstanceID);
 				foreach (SkeletonRenderer r in arr)
 					skeletonRendererTable[r.gameObject.GetInstanceID()] = r.gameObject;
 
-				SkeletonUtilityBone[] boneArr = Object.FindObjectsOfType<SkeletonUtilityBone>();
+				SkeletonUtilityBone[] boneArr = Object.FindObjectsByType<SkeletonUtilityBone>(UnityEngine.FindObjectsSortMode.InstanceID);
 				foreach (SkeletonUtilityBone b in boneArr)
 					skeletonUtilityBoneTable[b.gameObject.GetInstanceID()] = b;
 
-				BoundingBoxFollower[] bbfArr = Object.FindObjectsOfType<BoundingBoxFollower>();
+				BoundingBoxFollower[] bbfArr = Object.FindObjectsByType<BoundingBoxFollower>(UnityEngine.FindObjectsSortMode.InstanceID);
 				foreach (BoundingBoxFollower bbf in bbfArr)
 					boundingBoxFollowerTable[bbf.gameObject.GetInstanceID()] = bbf;
 
-				BoundingBoxFollowerGraphic[] bbfgArr = Object.FindObjectsOfType<BoundingBoxFollowerGraphic>();
+				BoundingBoxFollowerGraphic[] bbfgArr = Object.FindObjectsByType<BoundingBoxFollowerGraphic>(UnityEngine.FindObjectsSortMode.InstanceID);
 				foreach (BoundingBoxFollowerGraphic bbf in bbfgArr)
 					boundingBoxFollowerGraphicTable[bbf.gameObject.GetInstanceID()] = bbf;
 			}
