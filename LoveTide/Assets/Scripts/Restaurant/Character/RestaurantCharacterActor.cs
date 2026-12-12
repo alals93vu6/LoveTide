@@ -146,7 +146,7 @@ public class RestaurantCharacterActor : MonoBehaviour
 
         if (cachedRigidbody2D != null)
         {
-            cachedRigidbody2D.velocity = velocity;
+            cachedRigidbody2D.linearVelocity = velocity;
             return;
         }
 

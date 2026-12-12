@@ -136,7 +136,7 @@ namespace Spine.Unity.Editor {
 			if (SpineInspectorUtility.LargeCenteredButton(SpineInspectorUtility.TempContent("Set Mipmap Bias to " + SpinePreferences.DEFAULT_MIPMAPBIAS, tooltip: "This may help textures with mipmaps be less blurry when used for 2D sprites."))) {
 				foreach (var m in atlasAsset.materials) {
 					var texture = m.mainTexture;
-					string texturePath = AssetDatabase.GetAssetPath(texture.GetInstanceID());
+					string texturePath = AssetDatabase.GetAssetPath(texture);
 					var importer = (TextureImporter)TextureImporter.GetAtPath(texturePath);
 					importer.mipMapBias = SpinePreferences.DEFAULT_MIPMAPBIAS;
 					EditorUtility.SetDirty(texture);
@@ -313,11 +313,15 @@ namespace Spine.Unity.Editor {
 		}
 
 		static public void UpdateSpriteSlices (Texture texture, Atlas atlas) {
-			string texturePath = AssetDatabase.GetAssetPath(texture.GetInstanceID());
+			string texturePath = AssetDatabase.GetAssetPath(texture);
 			var t = (TextureImporter)TextureImporter.GetAtPath(texturePath);
 			t.spriteImportMode = SpriteImportMode.Multiple;
-			var spriteSheet = t.spritesheet;
-			var sprites = new List<SpriteMetaData>(spriteSheet);
+			var factories = new UnityEditor.U2D.Sprites.SpriteDataProviderFactories();
+            factories.Init();
+            var provider = factories.GetSpriteEditorDataProviderFromObject(t);
+            provider.InitSpriteEditorDataProvider();
+            var spriteSheet = provider.GetSpriteRects();
+			var sprites = new List<UnityEditor.SpriteRect>(spriteSheet);
 
 			var regions = SpineAtlasAssetInspector.GetRegions(atlas);
 			char[] FilenameDelimiter = {'.'};
@@ -361,7 +365,8 @@ namespace Spine.Unity.Editor {
 						sprites[spriteIndex] = s;
 						updatedCount++;
 					} else {
-						sprites.Add(new SpriteMetaData {
+						sprites.Add(new UnityEditor.SpriteRect {
+                            spriteID = UnityEditor.GUID.Generate(),
 							name = r.name,
 							pivot = new Vector2(0.5f, 0.5f),
 							rect = spriteRect
@@ -372,7 +377,15 @@ namespace Spine.Unity.Editor {
 
 			}
 
-			t.spritesheet = sprites.ToArray();
+			provider.SetSpriteRects(sprites.ToArray());
+            var nameProvider = provider.GetDataProvider<UnityEditor.U2D.Sprites.ISpriteNameFileIdDataProvider>();
+            if (nameProvider != null) {
+                var pairs = new List<UnityEditor.SpriteNameFileIdPair>();
+                foreach (var sprite in sprites)
+                    pairs.Add(new UnityEditor.SpriteNameFileIdPair(sprite.name, sprite.spriteID));
+                nameProvider.SetNameFileIdPairs(pairs);
+            }
+            provider.Apply();
 			EditorUtility.SetDirty(t);
 			AssetDatabase.ImportAsset(texturePath, ImportAssetOptions.ForceUpdate);
 			EditorGUIUtility.PingObject(texture);

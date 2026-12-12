@@ -8,7 +8,7 @@ public class AddText : MonoBehaviour
     [SerializeField] public string[] addText;
     [SerializeField] public string TextJson;
     
-    [SerializeField]
+    [System.Serializable]
     public class AddTextClass
     {
         public string[] TheText;
