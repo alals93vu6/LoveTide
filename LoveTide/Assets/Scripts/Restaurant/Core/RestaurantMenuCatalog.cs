@@ -4,10 +4,9 @@ public static class RestaurantMenuCatalog
 {
     private static readonly RestaurantDishDefinition[] DefaultDishes =
     {
-        new RestaurantDishDefinition(RestaurantDishType.Starter, "Starter", 8),
-        new RestaurantDishDefinition(RestaurantDishType.MainCourse, "Main Course", 15),
-        new RestaurantDishDefinition(RestaurantDishType.Dessert, "Dessert", 10),
-        new RestaurantDishDefinition(RestaurantDishType.Beverage, "Beverage", 5)
+        new RestaurantDishDefinition(RestaurantDishType.Starter, "Test Starter", 8),
+        new RestaurantDishDefinition(RestaurantDishType.MainCourse, "Test Main", 15),
+        new RestaurantDishDefinition(RestaurantDishType.Dessert, "Test Dessert", 10)
     };
 
     public static RestaurantOrder GenerateOrder(string customerId)

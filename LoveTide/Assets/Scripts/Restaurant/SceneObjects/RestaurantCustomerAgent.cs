@@ -1,6 +1,9 @@
 using System.Collections;
 using UnityEngine;
 
+[System.Flags]
+public enum RestaurantSelfServiceChoice { None = 0, Salad = 1, Drink = 2 }
+
 public class RestaurantCustomerAgent : MonoBehaviour, IRestaurantProgressSource
 {
     [Header("Routing")]
@@ -13,10 +16,19 @@ public class RestaurantCustomerAgent : MonoBehaviour, IRestaurantProgressSource
     [Header("Order")]
     public RestaurantOrder order;
     public bool wasServed;
-    [Range(0f, 1f)] public float selfServiceChanceMin = 0.4f;
-    [Range(0f, 1f)] public float selfServiceChanceMax = 0.7f;
+    public bool IsSatisfied { get; private set; }
+    public bool IsUpset { get; private set; }
+    private int wrongDishCount;
+    [Range(0f, 1f)] public float saladChance = 0.5f;
+    [Range(0f, 1f)] public float drinkChance = 0.5f;
     public float tableCheckInterval = 0.5f;
     public float patienceDuration = 20f;
+    [Range(0f, 1f)] public float patienceDecayMultiplier = 0.1f;
+    [SerializeField] private RestaurantSelfServiceChoice selectedSelfService;
+    [SerializeField] private RestaurantSelfServiceChoice collectedSelfService;
+    private RestaurantSelfServiceChoice currentSelfServiceItem;
+    public RestaurantSelfServiceChoice SelectedSelfService { get { return selectedSelfService; } }
+    public RestaurantSelfServiceChoice CollectedSelfService { get { return collectedSelfService; } }
     public float moveSpeed = 2f;
     public float moveStoppingDistance = 0.04f;
 
@@ -39,7 +51,7 @@ public class RestaurantCustomerAgent : MonoBehaviour, IRestaurantProgressSource
 
             if (state == RestaurantCustomerState.SelfService)
             {
-                return "自助吧 " + Mathf.RoundToInt(selfServiceProgress01 * 100f) + "%";
+                return (currentSelfServiceItem == RestaurantSelfServiceChoice.Salad ? "取沙拉 " : "取飲料 ") + Mathf.RoundToInt(selfServiceProgress01 * 100f) + "%";
             }
 
             if (IsWaitingState())
@@ -151,7 +163,11 @@ public class RestaurantCustomerAgent : MonoBehaviour, IRestaurantProgressSource
     {
         EnsureOrder();
 
-        if (ShouldUseSelfService())
+        selectedSelfService = RestaurantSelfServiceChoice.None;
+        collectedSelfService = RestaurantSelfServiceChoice.None;
+        if (Random.value < saladChance) selectedSelfService |= RestaurantSelfServiceChoice.Salad;
+        if (Random.value < drinkChance) selectedSelfService |= RestaurantSelfServiceChoice.Drink;
+        if (selectedSelfService != RestaurantSelfServiceChoice.None && selfServiceStation != null)
         {
             StartCoroutine(SelfServiceRoutine(table));
             return;
@@ -161,9 +177,17 @@ public class RestaurantCustomerAgent : MonoBehaviour, IRestaurantProgressSource
         table.StartWaitingFood();
     }
 
+    public void OnWrongDish()
+    {
+        wrongDishCount++;
+        IsUpset = true;
+    }
+
     public void OnFoodServed()
     {
         wasServed = true;
+        IsSatisfied = true;
+        IsUpset = false;
         SetState(RestaurantCustomerState.Eating);
         eatingProgress01 = 0f;
     }
@@ -176,6 +200,8 @@ public class RestaurantCustomerAgent : MonoBehaviour, IRestaurantProgressSource
         }
 
         isLeaving = true;
+        StopAllCoroutines();
+        if (preferredTable != null) preferredTable.ReleaseCustomer(this);
 
         if (!hasRecordedResult && RestaurantGameManager.Instance != null)
         {
@@ -207,7 +233,7 @@ public class RestaurantCustomerAgent : MonoBehaviour, IRestaurantProgressSource
         score.serviceScore = 10;
         score.foodScore = order != null ? order.FoodScore : 0;
         score.bonusScore = wasServed ? 3 : 0;
-        score.penaltyScore = wasServed ? 0 : 10;
+        score.penaltyScore = (wasServed ? 0 : 10) + 2 * wrongDishCount;
         return score;
     }
 
@@ -256,37 +282,38 @@ public class RestaurantCustomerAgent : MonoBehaviour, IRestaurantProgressSource
     private IEnumerator SelfServiceRoutine(RestaurantTableObject table)
     {
         SetState(RestaurantCustomerState.SelfService);
-        selfServiceProgress01 = 0f;
-
         Vector3 tablePosition = transform.position;
-        if (selfServiceStation != null)
-        {
-            yield return MoveToPosition(selfServiceStation.GetUsePosition() + new Vector3(0f, -0.6f, 0f));
-            selfServiceStation.BeginUse();
-
-            float duration = Mathf.Max(0.1f, selfServiceStation.useDuration);
-            float elapsed = 0f;
-            while (elapsed < duration)
-            {
-                elapsed += Time.deltaTime;
-                selfServiceProgress01 = Mathf.Clamp01(elapsed / duration);
-                selfServiceStation.SetUseProgress(selfServiceProgress01);
-                yield return null;
-            }
-
-            selfServiceStation.EndUse();
-        }
-        else
-        {
-            yield return new WaitForSeconds(0.5f);
-            selfServiceProgress01 = 1f;
-        }
-
+        if ((selectedSelfService & RestaurantSelfServiceChoice.Salad) != 0)
+            yield return TakeSelfServiceItem(RestaurantSelfServiceChoice.Salad);
+        if ((selectedSelfService & RestaurantSelfServiceChoice.Drink) != 0)
+            yield return TakeSelfServiceItem(RestaurantSelfServiceChoice.Drink);
         yield return MoveToPosition(tablePosition);
+        if (table == null || isLeaving) yield break;
         SetState(RestaurantCustomerState.WaitingFood);
         table.StartWaitingFood();
     }
 
+    private IEnumerator TakeSelfServiceItem(RestaurantSelfServiceChoice item)
+    {
+        if (selfServiceStation == null) yield break;
+        currentSelfServiceItem = item;
+        selfServiceProgress01 = 0f;
+        yield return MoveToPosition(selfServiceStation.GetUsePosition(item));
+        if (selfServiceStation == null) yield break;
+        selfServiceStation.BeginUse(item);
+        float duration = Mathf.Max(0.1f, selfServiceStation.useDuration);
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            if (selfServiceStation == null) yield break;
+            elapsed += Time.deltaTime;
+            selfServiceProgress01 = Mathf.Clamp01(elapsed / duration);
+            selfServiceStation.SetUseProgress(selfServiceProgress01);
+            yield return null;
+        }
+        selfServiceStation.EndUse();
+        collectedSelfService |= item;
+    }
     private IEnumerator LeaveRestaurantRoutine()
     {
         if (entranceExit != null)
@@ -333,9 +360,10 @@ public class RestaurantCustomerAgent : MonoBehaviour, IRestaurantProgressSource
             return;
         }
 
-        patience01 = Mathf.Clamp01(patience01 - (Time.deltaTime / patienceDuration));
+        patience01 = Mathf.Clamp01(patience01 - (Time.deltaTime * Mathf.Max(0f, patienceDecayMultiplier) / patienceDuration));
         if (patience01 <= 0f && state != RestaurantCustomerState.Leaving)
         {
+            IsUpset = true;
             LeaveRestaurant();
         }
     }
@@ -347,17 +375,9 @@ public class RestaurantCustomerAgent : MonoBehaviour, IRestaurantProgressSource
                state == RestaurantCustomerState.WaitingFood;
     }
 
-    private bool ShouldUseSelfService()
-    {
-        float min = Mathf.Min(selfServiceChanceMin, selfServiceChanceMax);
-        float max = Mathf.Max(selfServiceChanceMin, selfServiceChanceMax);
-        float chance = Random.Range(min, max);
-        return Random.value <= chance;
-    }
-
     private void EnsureOrder()
     {
-        if (order == null)
+        if (order == null || order.dishes.Count == 0)
         {
             order = RestaurantMenuCatalog.GenerateOrder(customerId);
         }

@@ -12,6 +12,8 @@ public class RestaurantStaffProfile
 
     public float GetTaskWeight(RestaurantTaskType taskType)
     {
+        float defaultWeight = GetRoleWeight(taskType);
+        if (defaultWeight <= 0f) return 0f;
         for (int i = 0; i < taskWeights.Count; i++)
         {
             if (taskWeights[i].taskType == taskType)
@@ -20,21 +22,28 @@ public class RestaurantStaffProfile
             }
         }
 
+        return defaultWeight;
+    }
+
+    private float GetRoleWeight(RestaurantTaskType taskType)
+    {
         switch (specialty)
         {
             case RestaurantStaffSpecialty.Counter:
                 return taskType == RestaurantTaskType.TakeOrder ||
-                       taskType == RestaurantTaskType.SubmitOrder ? 1.4f : 0.9f;
+                       taskType == RestaurantTaskType.SubmitOrder ? 1.4f : 0f;
             case RestaurantStaffSpecialty.Service:
                 return taskType == RestaurantTaskType.PickupFood ||
-                       taskType == RestaurantTaskType.ServeFood ? 1.4f : 0.9f;
+                       taskType == RestaurantTaskType.ServeFood ||
+                       taskType == RestaurantTaskType.CleanTable ||
+                       taskType == RestaurantTaskType.WashDirtyDish ? 1.4f : 0f;
             case RestaurantStaffSpecialty.Restock:
                 return taskType == RestaurantTaskType.RestockCutlery ||
                        taskType == RestaurantTaskType.RestockDrink ||
-                       taskType == RestaurantTaskType.RestockSalad ? 1.4f : 0.9f;
+                       taskType == RestaurantTaskType.RestockSalad ? 1.4f : 0f;
             case RestaurantStaffSpecialty.Cleaning:
                 return taskType == RestaurantTaskType.CleanTable ||
-                       taskType == RestaurantTaskType.WashDirtyDish ? 1.4f : 0.9f;
+                       taskType == RestaurantTaskType.WashDirtyDish ? 1.4f : 0f;
             default:
                 return 1f;
         }

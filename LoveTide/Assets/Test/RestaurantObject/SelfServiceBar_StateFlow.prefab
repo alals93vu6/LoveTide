@@ -176,7 +176,7 @@ TextMesh:
   m_GameObject: {fileID: 4928220369618120296}
   m_Text: 'SelfServiceBar_StateFlow
 
-    40-70% visit'
+    Salad / drink: 50% each'
   m_OffsetZ: 0
   m_CharacterSize: 0.12
   m_LineSpacing: 1

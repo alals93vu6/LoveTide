@@ -50,6 +50,8 @@ public class RestaurantDebugTaskHud : MonoBehaviour
             score.finalScore,
             score.totalCustomersServed,
             score.totalCustomersLeft));
+        foreach (RestaurantStaffAIController staff in FindObjectsByType<RestaurantStaffAIController>(FindObjectsSortMode.None))
+            GUILayout.Label(staff.name + ": " + staff.Activity);
         GUILayout.Label("Tasks:");
 
         scroll = GUILayout.BeginScrollView(scroll);

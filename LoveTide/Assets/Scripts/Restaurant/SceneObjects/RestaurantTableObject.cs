@@ -13,6 +13,28 @@ public class RestaurantTableObject : RestaurantTaskSourceObject
     [SerializeField, Range(0f, 1f)] private float eatingProgress01;
 
     private Coroutine eatingRoutine;
+    public RestaurantKitchenObject kitchen;
+    [System.NonSerialized] public RestaurantKitchenOrder deliveryTicket;
+    public RestaurantOrder CurrentOrder { get { return currentCustomer != null ? currentCustomer.order : null; } }
+    public bool HasDeliveryDemand { get { return tableState == RestaurantTableState.WaitingFood && CurrentOrder != null; } }
+
+    public bool CanArrangeDelivery(RestaurantCharacterActor actor)
+    {
+        if (kitchen == null) kitchen = FindFirstObjectByType<RestaurantKitchenObject>();
+        // Cooking is a kitchen responsibility, not an occupied staff assignment.
+        if (deliveryTicket != null && (deliveryTicket.state == RestaurantKitchenOrderState.Queued ||
+            deliveryTicket.state == RestaurantKitchenOrderState.Cooking)) return false;
+        if (deliveryTicket != null && deliveryTicket.state == RestaurantKitchenOrderState.Carried &&
+            deliveryTicket.carrier != actor) return false;
+        return actor != null && HasDeliveryDemand && kitchen != null && kitchen.isActiveAndEnabled &&
+            (!actor.HasCarryItem || kitchen.CanServe(deliveryTicket, this, actor));
+    }
+
+    protected override void OnDisable()
+    {
+        if (kitchen != null) kitchen.Cancel(deliveryTicket);
+        base.OnDisable();
+    }
 
     public override string ProgressLabel
     {
@@ -77,6 +99,22 @@ public class RestaurantTableObject : RestaurantTaskSourceObject
         }
     }
 
+    public void ReleaseCustomer(RestaurantCustomerAgent customer)
+    {
+        if (currentCustomer != customer) return;
+        if (kitchen != null) kitchen.Cancel(deliveryTicket);
+        deliveryTicket = null;
+        CancelActiveTask();
+        currentCustomer = null;
+        // A waiting customer has not used dishes yet. Normal eating cleanup is handled by EatingRoutine.
+        if (tableState != RestaurantTableState.Eating)
+        {
+            tableState = RestaurantTableState.Empty;
+            objectState = RestaurantInteractableState.Clean;
+            actionType = RestaurantInteractionActionType.None;
+        }
+    }
+
     public bool CanSeatCustomer()
     {
         return tableState == RestaurantTableState.Empty && currentCustomer == null;
@@ -107,6 +145,7 @@ public class RestaurantTableObject : RestaurantTaskSourceObject
 
     public void StartWaitingFood()
     {
+        if (kitchen == null) kitchen = FindFirstObjectByType<RestaurantKitchenObject>();
         tableState = RestaurantTableState.WaitingFood;
         SetTaskProgress(0f);
         objectState = RestaurantInteractableState.Ready;
@@ -130,7 +169,7 @@ public class RestaurantTableObject : RestaurantTaskSourceObject
         {
             requiredCarryItem = RestaurantCarryItemType.None;
             actionType = RestaurantInteractionActionType.ServeDish;
-            return base.CanInteract(actor);
+            return kitchen != null && kitchen.CanServe(deliveryTicket, this, actor) && base.CanInteract(actor);
         }
 
         if (tableState == RestaurantTableState.Dirty)
@@ -145,6 +184,8 @@ public class RestaurantTableObject : RestaurantTaskSourceObject
 
     public override void CompleteInteraction(RestaurantCharacterActor actor)
     {
+        if (!CanInteract(actor)) return;
+        if (tableState == RestaurantTableState.WaitingFood && !kitchen.IsNear(actor, interactionPoint != null ? interactionPoint.Position : transform.position)) return;
         if (tableState == RestaurantTableState.WaitingOrder)
         {
             CompleteTakeOrder(actor);
@@ -179,7 +220,19 @@ public class RestaurantTableObject : RestaurantTaskSourceObject
 
     private void CompleteServeFood(RestaurantCharacterActor actor)
     {
-        base.CompleteInteraction(actor);
+        if (!kitchen.ServePlate(deliveryTicket, this, actor))
+        {
+            if (currentCustomer != null) currentCustomer.OnWrongDish();
+            return;
+        }
+
+        if (deliveryTicket.RemainingDishCount > 0)
+        {
+            SetTaskProgress(0f);
+            return;
+        }
+
+        CompleteValidatedInteraction(actor);
         tableState = RestaurantTableState.Eating;
         objectState = RestaurantInteractableState.Busy;
         actionType = RestaurantInteractionActionType.None;

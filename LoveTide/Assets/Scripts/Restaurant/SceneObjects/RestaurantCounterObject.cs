@@ -39,14 +39,14 @@ public class RestaurantCounterObject : RestaurantTaskSourceObject
 
     public override void CompleteInteraction(RestaurantCharacterActor actor)
     {
-        if (queue.Count <= 0)
+        if (queue.Count <= 0 || !CanInteract(actor))
         {
             return;
         }
 
         RestaurantCustomerAgent customer = queue[0];
-        queue.RemoveAt(0);
         base.CompleteInteraction(actor);
+        queue.RemoveAt(0);
 
         RestaurantTableObject table = customer != null ? customer.preferredTable : null;
         if (table == null)

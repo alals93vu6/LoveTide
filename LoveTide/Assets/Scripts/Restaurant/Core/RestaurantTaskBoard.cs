@@ -70,13 +70,12 @@ public class RestaurantTaskBoard : MonoBehaviour
 
     public bool StartTask(RestaurantTask task, string actorId)
     {
-        if (task == null || task.reservedByActorId != actorId)
+        if (task == null || task.status != RestaurantTaskStatus.Reserved || task.reservedByActorId != actorId)
         {
             return false;
         }
 
         task.status = RestaurantTaskStatus.InProgress;
-        task.progress01 = 0f;
         task.updatedTime = Time.time;
         Publish(RestaurantEventType.TaskStarted, task);
         return true;
@@ -121,6 +120,22 @@ public class RestaurantTaskBoard : MonoBehaviour
         task.reservedByActorId = null;
         task.updatedTime = Time.time;
         Publish(RestaurantEventType.TaskCancelled, task);
+    }
+
+    // An interrupted worker gives the existing demand back to the board.
+    public void ReleaseTask(RestaurantTask task, string actorId)
+    {
+        if (task == null || task.reservedByActorId != actorId ||
+            (task.status != RestaurantTaskStatus.Reserved && task.status != RestaurantTaskStatus.InProgress))
+        {
+            return;
+        }
+
+        ReleaseTaskPoint(task, actorId);
+        task.reservedByActorId = null;
+        task.status = RestaurantTaskStatus.Open;
+        task.updatedTime = Time.time;
+        Publish(RestaurantEventType.TaskUpdated, task);
     }
 
     public List<RestaurantTask> GetOpenTasks()

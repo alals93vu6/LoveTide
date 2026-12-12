@@ -14,6 +14,7 @@ public static class RestaurantPrototypeFactory
             CreateRestaurantManager();
         }
 
+        CreateKitchen();
         CreatePlayer(new Vector2(0f, -2f));
         CreateStaff("Staff_Service", new Vector2(-3f, 1.5f), RestaurantStaffSpecialty.Service);
         CreateStaff("Staff_Restock", new Vector2(3f, 1.5f), RestaurantStaffSpecialty.Restock);
@@ -35,15 +36,6 @@ public static class RestaurantPrototypeFactory
             Color.red);
 
         CreateTaskSource(
-            "PickupDish_Task",
-            new Vector2(0f, 1.5f),
-            RestaurantInteractionActionType.PickupDish,
-            80f,
-            35f,
-            RestaurantInteractableState.Ready,
-            Color.yellow);
-
-        CreateTaskSource(
             "RestockDrink_Task",
             new Vector2(3f, -0.5f),
             RestaurantInteractionActionType.RestockDrink,
@@ -53,6 +45,19 @@ public static class RestaurantPrototypeFactory
             Color.cyan);
     }
 
+    public static RestaurantKitchenObject CreateKitchen()
+    {
+        var existing = Object.FindFirstObjectByType<RestaurantKitchenObject>();
+        if (existing != null) return existing;
+        var backend = CreateMarker("Kitchen_Submit", new Vector2(-1.5f, 3.3f), Color.yellow, new Vector2(1.2f, 0.6f));
+        var kitchen = backend.AddComponent<RestaurantKitchenObject>();
+        kitchen.submitPoint = backend.transform;
+        var pickup = CreateMarker("Kitchen_Pickup", new Vector2(1.5f, 3.3f), Color.cyan, new Vector2(1.2f, 0.6f));
+        kitchen.pickupPoint = pickup.transform;
+        CreateLabel(backend.transform, "後臺：送單 / 製作", new Vector2(0f, 0.8f), true);
+        CreateLabel(pickup.transform, "取餐口：完成後取餐", new Vector2(0f, 0.8f));
+        return kitchen;
+    }
     public static GameObject CreateCamera()
     {
         GameObject cameraObject = new GameObject("Main Camera");
@@ -71,6 +76,7 @@ public static class RestaurantPrototypeFactory
         GameObject managerObject = new GameObject("RestaurantGameManager");
         managerObject.AddComponent<RestaurantTaskBoard>();
         managerObject.AddComponent<RestaurantGameManager>();
+        managerObject.AddComponent<RestaurantPrototypeLoop>();
         managerObject.AddComponent<RestaurantDebugTaskHud>();
         return managerObject;
     }
@@ -171,7 +177,7 @@ public static class RestaurantPrototypeFactory
         RestaurantSelfServiceStationObject station = stationObject.AddComponent<RestaurantSelfServiceStationObject>();
         station.stationId = name;
         station.useDuration = 1.2f;
-        CreateLabel(stationObject.transform, GetObjectLabel(name) + "\n40-70% 機率使用", new Vector2(0f, 0.7f), true);
+        CreateLabel(stationObject.transform, GetObjectLabel(name) + "\n沙拉 / 飲料各自隨機", new Vector2(0f, 0.7f), true);
         return station;
     }
 
@@ -252,7 +258,17 @@ public static class RestaurantPrototypeFactory
 
     private static GameObject CreateMarker(string name, Vector2 position, Color color, Vector2 scale)
     {
-        GameObject marker = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        // Visual-only quad: Destroy(Collider) is deferred in Play Mode and would
+        // prevent adding Rigidbody2D to the player during this same frame.
+        GameObject marker = new GameObject(name);
+        Mesh mesh = new Mesh();
+        mesh.name = "RestaurantPrototypeQuad";
+        mesh.vertices = new[] { new Vector3(-0.5f, -0.5f), new Vector3(0.5f, -0.5f), new Vector3(0.5f, 0.5f), new Vector3(-0.5f, 0.5f) };
+        mesh.uv = new[] { Vector2.zero, Vector2.right, Vector2.one, Vector2.up };
+        mesh.triangles = new[] { 0, 2, 1, 0, 3, 2 };
+        mesh.RecalculateNormals();
+        marker.AddComponent<MeshFilter>().sharedMesh = mesh;
+        marker.AddComponent<MeshRenderer>();
         marker.name = name;
         marker.transform.position = new Vector3(position.x, position.y, 0f);
         marker.transform.localScale = new Vector3(scale.x, scale.y, 1f);
@@ -309,6 +325,8 @@ public static class RestaurantPrototypeFactory
     {
         switch (objectName)
         {
+            case "Staff_Counter":
+                return "工讀生：點餐";
             case "Staff_Service":
                 return "工讀生：送餐優先";
             case "Staff_Restock":

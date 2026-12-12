@@ -61,6 +61,36 @@ public class RestaurantTaskSourceObject : RestaurantInteractableObject, IRestaur
         }
     }
 
+    public bool IsTaskCurrent(RestaurantTask task)
+    {
+        return isActiveAndEnabled && activeTask == task &&
+               RestaurantTaskUtility.FromActionType(actionType) == task.taskType;
+    }
+
+    public override bool CanInteract(RestaurantCharacterActor actor)
+    {
+        if (!base.CanInteract(actor)) return false;
+        if (activeTask != null && (activeTask.status == RestaurantTaskStatus.Completed ||
+            activeTask.status == RestaurantTaskStatus.Cancelled || activeTask.status == RestaurantTaskStatus.Expired)) return false;
+        return activeTask == null ||
+               (activeTask.status != RestaurantTaskStatus.Reserved && activeTask.status != RestaurantTaskStatus.InProgress) ||
+               activeTask.reservedByActorId == actor.ActorId;
+    }
+
+    protected virtual void OnDisable()
+    {
+        CancelActiveTask();
+    }
+
+    protected void CancelActiveTask()
+    {
+        if (activeTask != null && RestaurantGameManager.Instance != null &&
+            (activeTask.status == RestaurantTaskStatus.Open || activeTask.status == RestaurantTaskStatus.Reserved ||
+             activeTask.status == RestaurantTaskStatus.InProgress))
+            RestaurantGameManager.Instance.TaskBoard.CancelTask(activeTask, activeTask.reservedByActorId);
+        activeTask = null;
+    }
+
     public RestaurantTask ReportTaskNeed()
     {
         RestaurantGameManager manager = RestaurantGameManager.Instance;
@@ -98,8 +128,18 @@ public class RestaurantTaskSourceObject : RestaurantInteractableObject, IRestaur
 
     public override void CompleteInteraction(RestaurantCharacterActor actor)
     {
+        if (!CanInteract(actor)) return;
+        CompleteValidatedInteraction(actor);
+    }
+
+    protected void CompleteValidatedInteraction(RestaurantCharacterActor actor)
+    {
         base.CompleteInteraction(actor);
         SetTaskProgress(1f);
+        if (actionType == RestaurantInteractionActionType.RestockCutlery ||
+            actionType == RestaurantInteractionActionType.RestockDrink ||
+            actionType == RestaurantInteractionActionType.RestockSalad)
+            objectState = RestaurantInteractableState.Full;
 
         if (activeTask != null && RestaurantGameManager.Instance != null)
         {
