@@ -326,7 +326,7 @@ MonoBehaviour:
       switchCGDisplay: 0
       switchCGImage: 0
       needTransition: 0
-    - speaker: 1
+    - speaker: 2
       actorFace: 0
       sentence: "\u5594\uFF5E\u7B2C\u4E00\u5929\u5C31\u80FD\u76F4\u63A5\u53EB\u540D\u5B57\u554A\uFF1F\u8CFA\u5230\u3002"
       stayLocation: 0
