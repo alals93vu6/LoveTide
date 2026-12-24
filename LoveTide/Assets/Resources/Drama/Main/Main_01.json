@@ -660,7 +660,7 @@
   {
     "DialogIndex": "48",
     "ActorName": "Player",
-    "Dialog": "喔～原來是櫻花妹啊！",
+    "Dialog": "喔～第一天就能直接叫名字啊？賺到。",
     "ActorFace": "NoActor",
     "ActorAnimator": "NoActor",
     "FadeType": "FALSE",
@@ -674,7 +674,7 @@
   {
     "DialogIndex": "49",
     "ActorName": "protagonist",
-    "Dialog": "哈哈我是混血兒，只有一半日本血統啦～",
+    "Dialog": "哈哈，你叫我福原小姐的話，我會以為自己被客訴了啦～",
     "ActorFace": "Neutral",
     "ActorAnimator": "NoActor",
     "FadeType": "FALSE",
